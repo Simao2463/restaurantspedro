@@ -58,6 +58,8 @@ A segurança dos dados assenta no **RLS** (já na migração): a chave pública 
 Migrações em `supabase/migrations/` (testadas em Postgres 16):
 
 - `0001_inicial.sql` — 14 tabelas, triggers, vistas das médias, `duracao_prevista()`, `conflitos_mesa()`, fecho automático (pg_cron) e **RLS em todas as tabelas**.
+- `0004_permissoes.sql` — GRANT às tabelas, vistas e funções para `authenticated` (este projeto não dá acesso automático a tabelas novas; sem isto: "permission denied for table"). O RLS continua a decidir o resto.
+- `0003_reservas_previstas.sql` — vista `reservas_previstas` (reservas + `fim_previsto`), usada pelo mapa e pelas horas livres.
 - `0002_dados_iniciais.sql` — definições, horário semanal, 11 mesas da sala interior com coordenadas, pares que se juntam, porta e pilar, **15 clientes inventados** para testes.
 
 Aplicar com a Supabase CLI (`supabase link --project-ref cueslkspevhrwygoyrsg` e `supabase db push`) ou colando os ficheiros no SQL Editor, por ordem. Se `create extension pg_cron` falhar, ativar a extensão **Cron** no painel do Supabase e voltar a correr.
@@ -83,14 +85,21 @@ Regras que ficam **na app**:
 
 ## Fases
 
-**Fase 1 – substituir o caderno** (começar aqui)
-- [ ] Projeto Next.js + Tailwind + shadcn/ui + PWA instalável, deploy na Vercel
-- [ ] Aplicar as migrações; criar as 3 contas e as linhas em `utilizadores`
-- [ ] Ativação do telemóvel e ecrã de boas-vindas (Chefe / Colaborador / Admin)
-- [ ] Calendário → mapa da sala do serviço (almoço/jantar) com número em cada mesa
-- [ ] Nova reserva / editar reserva: nome com combobox de clientes (RF7), nº de pessoas, hora, mesas (RF12), em ≤ 10 toques
-- [ ] Lista de mesas livres e horas livres (RF5)
-- [ ] Lista de hoje por hora: hora, nome, nº de pessoas, mesa; sem telefone (RF31)
+**Fase 1 – substituir o caderno** (código feito; falta testar com a base de dados e no telemóvel)
+- [x] Projeto Next.js 15 + Tailwind 4 + shadcn/ui (estilo base-ui) + PWA (Serwist, `src/app/sw.ts`, manifest e ícones gerados)
+- [ ] Deploy na Vercel (push para `main`) e definir lá as variáveis secretas
+- [ ] Aplicar as migrações 0001–0003; criar as 3 contas e as linhas em `utilizadores`
+- [x] Ativação do telemóvel (`/ativar`) e ecrã de boas-vindas (`/entrar`); `src/middleware.ts` protege o resto
+- [x] Calendário (`/calendario`) → dia (`/dia/[data]?s=almoco|jantar`) com mapa da sala e número em cada mesa
+- [x] Nova / editar reserva (`src/components/form-reserva.tsx`): combobox de clientes (RF7), pessoas, hora, até 3 mesas, conflito RF14, aviso RF36, cancelar
+- [x] Horas livres por mesa (RF5), separador no dia
+- [x] Lista de hoje (`/hoje`, RF31), guardada no telemóvel para funcionar sem internet
+
+Caminho de uma reserva: abrir app (1) → data (2) → dia (3) → almoço/jantar (4) → mesa no mapa (5) → escolher nome na combobox (6) → pessoas (7) → hora (8) → Gravar (9).
+
+**Contas Supabase Auth** (emails em `src/lib/contas.ts`; criar com "Auto Confirm User"): `admin@restaurantspedro.app`, `chefe@restaurantspedro.app`, `colaborador@restaurantspedro.app`. Depois, para cada uma: `insert into utilizadores (id, nome, perfil) values ('<uuid da conta>', 'Chefe', 'chefe');` (idem admin e colaborador).
+
+**Desenvolvimento local:** `.env.local` (ver `.env.example`); `npm run dev`. O service worker só é gerado em `npm run build`.
 
 **Fase 2 – sala ao vivo:** nome sobre a mesa ocupada (RF24), sentar sem reserva (RF25), "a mesa já saiu" e correção da hora (RF10, RF38), médias e avisos (RF14, RF34–RF36), juntar mesas (RF11, RF28), terminar serviço (RF18).
 
