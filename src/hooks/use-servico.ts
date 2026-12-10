@@ -13,10 +13,11 @@ export type DadosServico = {
   servico: Servico | null // null = ainda sem reservas neste serviço
   reservas: Reserva[] // sem as canceladas
   duracaoOmissao: number // minutos, média geral das reservas (RF30)
+  margemChegada: number // minutos entre a hora marcada e o início da contagem (RF40)
   sala: { largura: number; altura: number }
 }
 
-type Fixos = Pick<DadosServico, "mesas" | "elementos" | "duracaoOmissao" | "sala"> & { horarios: Horario[] }
+type Fixos = Pick<DadosServico, "mesas" | "elementos" | "duracaoOmissao" | "margemChegada" | "sala"> & { horarios: Horario[] }
 
 // Dados que quase nunca mudam: lidos uma vez por abertura da app
 let fixos: Promise<Fixos> | null = null
@@ -29,7 +30,7 @@ function carregarFixos() {
       sb.from("elementos_mapa").select("id, tipo, pos_x, pos_y, largura, altura").eq("zona", "interior"),
       sb.from("horario_semanal").select("dia_semana, tipo, aberto, abre, ultima_entrada"),
       sb.rpc("duracao_prevista", { p_tipo: "reserva" }),
-      sb.from("definicoes").select("chave, valor").in("chave", ["sala_largura", "sala_altura"]),
+      sb.from("definicoes").select("chave, valor").in("chave", ["sala_largura", "sala_altura", "margem_chegada_min"]),
     ])
     const falhou = [mesas, elementos, horarios, duracao, definicoes].find((r) => r.error)
     if (falhou?.error) throw falhou.error
@@ -39,6 +40,7 @@ function carregarFixos() {
       elementos: elementos.data as ElementoMapa[],
       horarios: horarios.data as Horario[],
       duracaoOmissao: intervaloEmMinutos(duracao.data as string) || 45,
+      margemChegada: def.margem_chegada_min ?? 0,
       sala: { largura: def.sala_largura || 113, altura: def.sala_altura || 95 },
     }
   })().catch((e) => { fixos = null; throw e })
@@ -83,6 +85,7 @@ async function carregarServico(data: string, tipo: TipoServico): Promise<DadosSe
     servico: servico.data as Servico | null,
     reservas,
     duracaoOmissao: f.duracaoOmissao,
+    margemChegada: f.margemChegada,
     sala: f.sala,
   }
   cache.set(chave(data, tipo), dados)

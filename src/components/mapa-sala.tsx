@@ -35,7 +35,8 @@ export function MapaSala({
 
         {dados.mesas.map((m) => {
           const blocos = blocosDaMesa(dados.reservas, m.id)
-          const aComer = agora !== null && blocos.some((b) => b.inicio <= agora && b.fim > agora && !b.reserva.fim)
+          // A comer: chegada marcada à mão, ou já passou a hora da reserva (RF40)
+          const aComer = agora !== null && blocos.some((b) => !b.reserva.fim && b.fim > agora && (!!b.reserva.chegou_em || b.inicio <= agora))
           return (
             <button key={m.id} type="button" onClick={() => onMesa(m)}
               aria-label={`Mesa ${m.numero}, ${m.lugares} lugares, ${blocos.length} reservas`}

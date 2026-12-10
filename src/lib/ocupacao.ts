@@ -2,9 +2,9 @@ import { horaLisboa, paraMinutos } from "./datas"
 import type { Reserva } from "./tipos"
 
 // Tudo em minutos desde a meia-noite (hora de Lisboa) do dia do serviço.
-// Como na base de dados: a mesa conta como ocupada de `inicio` (hora + 6 min, RF40)
+// Como na base de dados: a mesa conta como ocupada de `inicio` (hora + margem, RF40)
 // até `fim_previsto` (hora de saída ou média, RF1/RF30).
-export const MARGEM_CHEGADA = 6
+// `margem` = definicoes.margem_chegada_min (hoje 0: conta logo à hora marcada).
 
 export type Bloco = { hora: number; inicio: number; fim: number; reserva: Reserva }
 
@@ -26,8 +26,8 @@ export function blocosDaMesa(reservas: Reserva[], mesaId: number): Bloco[] {
 }
 
 /** Reservas da mesa que se sobrepõem a uma nova reserva às `hora` com `duracao` (RF14, RF34). */
-export function sobreposicoes(blocos: Bloco[], hora: number, duracao: number, ignorar?: number) {
-  const inicio = hora + MARGEM_CHEGADA
+export function sobreposicoes(blocos: Bloco[], hora: number, duracao: number, margem: number, ignorar?: number) {
+  const inicio = hora + margem
   const fim = inicio + duracao
   return blocos.filter((b) => b.reserva.id !== ignorar && b.inicio < fim && b.fim > inicio)
 }
@@ -36,13 +36,13 @@ export function sobreposicoes(blocos: Bloco[], hora: number, duracao: number, ig
  * Janelas de horas a que se pode marcar uma nova reserva na mesa (RF5):
  * [primeira hora, última hora] em que uma reserva de `duracao` ainda cabe.
  */
-export function horasLivres(blocos: Bloco[], abre: number, ultima: number, duracao: number, desde = 0) {
+export function horasLivres(blocos: Bloco[], abre: number, ultima: number, duracao: number, margem: number, desde = 0) {
   const janelas: [number, number][] = []
   let cursor = Math.max(abre, desde)
   for (const b of blocos) {
-    const ultimaAntes = Math.min(b.inicio - MARGEM_CHEGADA - duracao, ultima)
+    const ultimaAntes = Math.min(b.inicio - margem - duracao, ultima)
     if (ultimaAntes >= cursor) janelas.push([cursor, ultimaAntes])
-    cursor = Math.max(cursor, b.fim - MARGEM_CHEGADA)
+    cursor = Math.max(cursor, b.fim - margem)
   }
   if (cursor <= ultima) janelas.push([cursor, ultima])
   return janelas

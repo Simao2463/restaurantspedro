@@ -45,6 +45,6 @@ function redirecionar(pedido: NextRequest, para: string) {
 }
 
 export const config = {
-  // Tudo menos ficheiros estáticos, ícones, manifest e service worker
-  matcher: ["/((?!_next/static|_next/image|icon|apple-icon|icones/|manifest.webmanifest|sw.js|swe-worker).*)"],
+  // Tudo menos ficheiros estáticos, ícones, manifest, service worker e a rota do cron (tem o seu segredo)
+  matcher: ["/((?!_next/static|_next/image|icon|apple-icon|icones/|manifest.webmanifest|sw.js|swe-worker|api/manter-ativo).*)"],
 }

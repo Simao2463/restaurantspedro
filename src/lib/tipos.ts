@@ -49,6 +49,7 @@ export type Reserva = {
   inicio: string
   fim: string | null
   fim_previsto: string
+  chegou_em: string | null // marcada à mão; sem isto conta à hora da reserva (RF40)
   mesas: number[] // ids das mesas (preenchido na app)
 }
 

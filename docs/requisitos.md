@@ -120,7 +120,7 @@ Outros elementos do mapa: a porta, a meio da parede de cima, e o pilar, entre as
 - **RF37 – Editar reservas:** depois de marcada, uma reserva pode ser editada (hora, mesa, nº de pessoas, nome).
 - **RF38 – Corrigir a hora de saída:** se "a mesa já saiu" for marcado tarde, pode corrigir-se à mão a hora de saída, para não estragar a média.
 - **RF39 – Antecedência:** só se pode reservar até **2 meses** à frente.
-- **RF40 – Chegada automática:** não é preciso marcar a chegada do cliente. O sistema assume que chegou e começa a contar o tempo **6 minutos depois** da hora da reserva (margem). A duração e as médias calculam-se a partir desse momento. Só há interação se o cliente não aparecer (RF35).
+- **RF40 – Chegada automática:** não é preciso marcar a chegada do cliente. O sistema assume que chegou e começa a contar o tempo **logo à hora da reserva** (margem de 0 min, configurável). Ao tocar numa mesa com reservas, pode-se marcar **"Chegou"**: o tempo passa a contar a partir desse momento (coluna `chegou_em`). A duração e as médias calculam-se a partir desse momento. Só há interação se o cliente não aparecer (RF35).
 
 ### 4.10 Acesso e avisos
 
@@ -178,7 +178,7 @@ Todas as tabelas têm uma chave `id` gerada automaticamente, salvo indicação e
 | cliente_id | → clientes | Vazio quando o nome não tem ficha (RF30) |
 | n_pessoas | int | Obrigatório nas reservas; opcional sem reserva |
 | estado | marcada / terminada / cancelada | "A comer" não se guarda: é uma reserva marcada cujo início já passou |
-| inicio | timestamptz | Hora + 6 min (RF40); sem reserva: hora a que se sentou |
+| inicio | timestamptz | Hora + margem, hoje 0 min (RF40); sem reserva: hora a que se sentou |
 | fim | timestamptz | "A mesa já saiu" (RF10); pode ser corrigido (RF38) |
 | fecho_automatico | boolean | Verdadeiro quando fechada às 17:00 ou 01:00; fica fora das médias (RF19) |
 
@@ -266,7 +266,7 @@ Todas as tabelas têm uma chave `id` gerada automaticamente, salvo indicação e
 | Chave | Valor inicial |
 | --- | --- |
 | duracao_omissao_min | 45 (RF13) |
-| margem_chegada_min | 6 (RF40) |
+| margem_chegada_min | 0 (RF40; era 6 até à migração 0005) |
 | atraso_cancelamento_min | 30 (RF35) |
 | antecedencia_max_meses | 2 (RF39) |
 | max_mesas_juntas | 3 (RF28) |

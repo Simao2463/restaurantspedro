@@ -38,6 +38,7 @@ Variáveis **secretas, só no servidor** (pedir ao Simão para as criar na Verce
 | `PIN_CHEFE` | PIN do chefe (RF45) |
 | `SENHA_CONTA_CHEFE`, `SENHA_CONTA_COLABORADOR` | palavras-passe longas das contas Supabase desses perfis |
 | `SEGREDO_COOKIE` | assinar o cookie de dispositivo ativado |
+| `CRON_SECRET` | o Vercel Cron envia-o à rota `/api/manter-ativo` (RNF7) |
 
 Para desenvolvimento local, criar `.env.local` (já no `.gitignore`). **Nunca usar nem pedir a chave `service_role` / `sb_secret_`.**
 
@@ -66,7 +67,7 @@ Aplicar com a Supabase CLI (`supabase link --project-ref cueslkspevhrwygoyrsg` e
 
 Regras que já estão na base de dados (não duplicar na app sem necessidade):
 
-- `reservas.inicio` = data do serviço + hora + 6 min (RF40), por trigger. "A comer" = `estado = 'marcada'` e `inicio <= now()` e `fim is null`.
+- `reservas.inicio` = data do serviço + hora + `margem_chegada_min` (RF40, hoje 0 desde a migração `0005_chegada_a_hora.sql`), por trigger; a app lê a mesma margem de `definicoes`. "A comer" = `estado = 'marcada'` e `inicio <= now()` e `fim is null`.
 - `servicos`: um por almoço/jantar de cada dia, criado pela app quando é preciso; o trigger recusa dias fechados (RF21, RF22) e mais de 2 meses à frente (RF39).
 - Máximo de 3 mesas por reserva e por junção (RF28).
 - Telefone de cliente único (RF41).
@@ -85,15 +86,17 @@ Regras que ficam **na app**:
 
 ## Fases
 
-**Fase 1 – substituir o caderno** (código feito; falta testar com a base de dados e no telemóvel)
+**Fase 1 – substituir o caderno** (feita e publicada; falta usar no telemóvel durante um serviço real)
 - [x] Projeto Next.js 15 + Tailwind 4 + shadcn/ui (estilo base-ui) + PWA (Serwist, `src/app/sw.ts`, manifest e ícones gerados)
-- [ ] Deploy na Vercel (push para `main`) e definir lá as variáveis secretas
-- [ ] Aplicar as migrações 0001–0003; criar as 3 contas e as linhas em `utilizadores`
+- [x] Deploy na Vercel (push para `main`, funções em `lhr1`) e variáveis secretas definidas
+- [x] Migrações 0001–0005 aplicadas; 3 contas e linhas em `utilizadores` criadas
 - [x] Ativação do telemóvel (`/ativar`) e ecrã de boas-vindas (`/entrar`); `src/middleware.ts` protege o resto
 - [x] Calendário (`/calendario`) → dia (`/dia/[data]?s=almoco|jantar`) com mapa da sala e número em cada mesa
 - [x] Nova / editar reserva (`src/components/form-reserva.tsx`): combobox de clientes (RF7), pessoas, hora, até 3 mesas, conflito RF14, aviso RF36, cancelar
 - [x] Horas livres por mesa (RF5), separador no dia
 - [x] Lista de hoje (`/hoje`, RF31), guardada no telemóvel para funcionar sem internet
+- [x] Painel da mesa (`src/components/painel-mesa.tsx`): ao tocar numa mesa com reservas, marcar "Chegou" (`chegou_em`), editar ou nova reserva; mesa livre vai direto ao formulário
+- [x] Manter o Supabase ativo (RNF7): `src/app/api/manter-ativo/route.ts` + cron em `vercel.json` (todos os dias às 09:00 UTC)
 
 Caminho de uma reserva: abrir app (1) → data (2) → dia (3) → almoço/jantar (4) → mesa no mapa (5) → escolher nome na combobox (6) → pessoas (7) → hora (8) → Gravar (9).
 
@@ -109,7 +112,7 @@ Caminho de uma reserva: abrir app (1) → data (2) → dia (3) → almoço/janta
 
 ## Manter o Supabase ativo (RNF7)
 
-O plano gratuito pausa o projeto após ~1 semana sem atividade. Criar um Vercel Cron diário que chama uma rota que faz:
+O plano gratuito pausa o projeto após ~1 semana sem atividade. Feito: o Vercel Cron chama `/api/manter-ativo` todos os dias (com `CRON_SECRET`); a rota entra como colaborador e faz:
 
 ```sql
 select count(*) from reservas r join servicos s on s.id = r.servico_id where s.data = current_date + 1;

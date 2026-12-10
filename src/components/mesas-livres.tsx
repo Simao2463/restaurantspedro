@@ -21,7 +21,7 @@ export function MesasLivres({
 
   const linhas = dados.mesas.map((m) => {
     const blocos = blocosDaMesa(dados.reservas, m.id)
-    return { mesa: m, blocos, livres: horasLivres(blocos, abre, ultima, dados.duracaoOmissao, desde) }
+    return { mesa: m, blocos, livres: horasLivres(blocos, abre, ultima, dados.duracaoOmissao, dados.margemChegada, desde) }
   })
 
   return (

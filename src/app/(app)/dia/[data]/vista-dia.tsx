@@ -6,10 +6,11 @@ import { useEffect, useState } from "react"
 import { FormReserva, type PedidoForm } from "@/components/form-reserva"
 import { MapaSala } from "@/components/mapa-sala"
 import { MesasLivres } from "@/components/mesas-livres"
+import { PainelMesa } from "@/components/painel-mesa"
 import { Button } from "@/components/ui/button"
 import { useServico } from "@/hooks/use-servico"
 import { dataPorExtenso, hojeISO, minutosAgora, somarDias } from "@/lib/datas"
-import { NOME_SERVICO, type TipoServico } from "@/lib/tipos"
+import { type Mesa, NOME_SERVICO, type TipoServico } from "@/lib/tipos"
 import { cn } from "@/lib/utils"
 
 // RF20: o dia escolhido no calendário, com o mapa (RF4) ou as horas livres (RF5)
@@ -23,6 +24,7 @@ export function VistaDia(inicial: { data: string; tipo: TipoServico }) {
   const { dados, erro, recarregar } = useServico(data, tipo)
   const [vista, setVista] = useState<"mapa" | "livres">("mapa")
   const [pedido, setPedido] = useState<PedidoForm | null>(null)
+  const [mesaAberta, setMesaAberta] = useState<Mesa | null>(null)
   const [agora, setAgora] = useState<number | null>(null)
 
   // Hora atual só no próprio dia (para "a comer agora" e não sugerir horas passadas)
@@ -82,7 +84,9 @@ export function VistaDia(inicial: { data: string; tipo: TipoServico }) {
           </div>
 
           {vista === "mapa"
-            ? <MapaSala dados={dados} agora={agora} onMesa={(m) => setPedido({ mesaId: m.id })} />
+            ? <MapaSala dados={dados} agora={agora} onMesa={(m) =>
+                // Mesa livre: vai direto ao formulário (caminho de 9 toques). Com reservas: painel da mesa.
+                reservas.some((r) => r.mesas.includes(m.id)) ? setMesaAberta(m) : setPedido({ mesaId: m.id })} />
             : <MesasLivres dados={dados} agora={agora} onEscolher={(m, hora) => setPedido({ mesaId: m.id, hora })} />}
 
           <section>
@@ -107,6 +111,11 @@ export function VistaDia(inicial: { data: string; tipo: TipoServico }) {
             onClick={() => setPedido({})}>
             <Plus className="size-5" /> Nova reserva
           </Button>
+
+          <PainelMesa mesa={mesaAberta} dados={dados} hoje={data === hojeISO()} onFechar={() => setMesaAberta(null)}
+            onEditar={(r) => { setMesaAberta(null); setPedido({ reserva: r }) }}
+            onNova={(id) => { setMesaAberta(null); setPedido({ mesaId: id }) }}
+            onMudou={recarregar} />
 
           <FormReserva pedido={pedido} onFechar={() => setPedido(null)} data={data} tipo={tipo} dados={dados} onGravado={recarregar} />
         </>

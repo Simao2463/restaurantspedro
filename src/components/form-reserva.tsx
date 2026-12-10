@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import type { DadosServico } from "@/hooks/use-servico"
 import { formatarData, instanteLisboa, intervaloEmMinutos, paraHora, paraMinutos } from "@/lib/datas"
-import { blocosDaMesa, MARGEM_CHEGADA, sobreposicoes } from "@/lib/ocupacao"
+import { blocosDaMesa, sobreposicoes } from "@/lib/ocupacao"
 import { supabaseBrowser } from "@/lib/supabase/client"
 import { NOME_SERVICO, type Reserva, type TipoServico } from "@/lib/tipos"
 import { cn } from "@/lib/utils"
@@ -76,7 +76,7 @@ export function FormReserva({
     if (!hora) return new Map<number, string>()
     const mapa = new Map<number, string>()
     for (const m of dados.mesas) {
-      const s = sobreposicoes(blocosDaMesa(dados.reservas, m.id), paraMinutos(hora), duracao, editar?.id)
+      const s = sobreposicoes(blocosDaMesa(dados.reservas, m.id), paraMinutos(hora), duracao, dados.margemChegada, editar?.id)
       if (s.length) mapa.set(m.id, s.map((b) => `${b.reserva.nome ?? "Sem nome"} ${paraHora(b.hora)}`).join(", "))
     }
     return mapa
@@ -108,7 +108,7 @@ export function FormReserva({
 
       // 2. Conflitos (RF14): mesma mesa, horas sobrepostas -> perguntar qual manter
       if (!apagar.length) {
-        const inicio = new Date(instanteLisboa(data, hora).getTime() + MARGEM_CHEGADA * 60000)
+        const inicio = new Date(instanteLisboa(data, hora).getTime() + dados.margemChegada * 60000)
         const fim = new Date(inicio.getTime() + duracao * 60000)
         const encontrados = new Map<number, Conflito>()
         for (const mesaId of mesas) {
