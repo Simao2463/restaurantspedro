@@ -15,5 +15,5 @@ export default async function Dia({
   // Sem escolha: hoje depois das 16:00 abre no jantar
   const tipo: TipoServico = s === "jantar" || s === "almoco" ? s
     : data === hojeISO() && minutosAgora() >= 16 * 60 ? "jantar" : "almoco"
-  return <VistaDia data={data} tipo={tipo} />
+  return <VistaDia key={`${data}-${tipo}`} data={data} tipo={tipo} />
 }

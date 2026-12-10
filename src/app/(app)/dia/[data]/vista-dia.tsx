@@ -13,7 +13,13 @@ import { NOME_SERVICO, type TipoServico } from "@/lib/tipos"
 import { cn } from "@/lib/utils"
 
 // RF20: o dia escolhido no calendário, com o mapa (RF4) ou as horas livres (RF5)
-export function VistaDia({ data, tipo }: { data: string; tipo: TipoServico }) {
+export function VistaDia(inicial: { data: string; tipo: TipoServico }) {
+  // Mudar de dia ou de serviço fica no telemóvel: só muda o endereço, sem pedir a página ao servidor
+  const [{ data, tipo }, setDia] = useState(inicial)
+  const ir = (novaData: string, novoTipo: TipoServico) => {
+    setDia({ data: novaData, tipo: novoTipo })
+    window.history.replaceState(null, "", `/dia/${novaData}?s=${novoTipo}`)
+  }
   const { dados, erro, recarregar } = useServico(data, tipo)
   const [vista, setVista] = useState<"mapa" | "livres">("mapa")
   const [pedido, setPedido] = useState<PedidoForm | null>(null)
@@ -34,14 +40,14 @@ export function VistaDia({ data, tipo }: { data: string; tipo: TipoServico }) {
     <div className="space-y-3 pb-20">
       {/* Dia: setas e toque na data para abrir o calendário */}
       <div className="flex items-center justify-between gap-1">
-        <Button variant="ghost" size="icon-lg" nativeButton={false} render={<Link href={`/dia/${somarDias(data, -1)}?s=${tipo}`} />} aria-label="Dia anterior">
+        <Button variant="ghost" size="icon-lg" onClick={() => ir(somarDias(data, -1), tipo)} aria-label="Dia anterior">
           <ChevronLeft className="size-6" />
         </Button>
         <Link href={`/calendario?mes=${data.slice(0, 7)}`} className="flex-1 rounded-lg py-1 text-center active:bg-muted">
           <div className="text-lg font-semibold first-letter:uppercase">{dataPorExtenso(data)}</div>
           {data === hojeISO() && <div className="text-xs text-primary">Hoje</div>}
         </Link>
-        <Button variant="ghost" size="icon-lg" nativeButton={false} render={<Link href={`/dia/${somarDias(data, 1)}?s=${tipo}`} />} aria-label="Dia seguinte">
+        <Button variant="ghost" size="icon-lg" onClick={() => ir(somarDias(data, 1), tipo)} aria-label="Dia seguinte">
           <ChevronRight className="size-6" />
         </Button>
       </div>
@@ -49,10 +55,10 @@ export function VistaDia({ data, tipo }: { data: string; tipo: TipoServico }) {
       {/* Almoço / Jantar */}
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
         {(["almoco", "jantar"] as const).map((t) => (
-          <Link key={t} href={`/dia/${data}?s=${t}`} replace
+          <button key={t} type="button" onClick={() => ir(data, t)} aria-pressed={t === tipo}
             className={cn("rounded-lg py-2.5 text-center font-medium", t === tipo ? "bg-background shadow-sm" : "text-muted-foreground")}>
             {NOME_SERVICO[t]}
-          </Link>
+          </button>
         ))}
       </div>
 

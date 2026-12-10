@@ -2,23 +2,25 @@ import { LogOut } from "lucide-react"
 import { BotaoTema } from "@/components/tema"
 import { Navegacao } from "@/components/navegacao"
 import { Button } from "@/components/ui/button"
+import { EMAIL_CONTA } from "@/lib/contas"
 import { supabaseServidor } from "@/lib/supabase/server"
 import { sair } from "../entrar/acoes"
 
 const NOME_PERFIL = { admin: "Admin", chefe: "Chefe", colaborador: "Colaborador" } as const
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
+  // Perfil a partir do email da sessão (verificado localmente, sem ida à base de dados)
   const supabase = await supabaseServidor()
-  const { data: { user } } = await supabase.auth.getUser()
-  const { data: conta } = await supabase
-    .from("utilizadores").select("perfil").eq("id", user?.id ?? "").maybeSingle()
+  const { data } = await supabase.auth.getClaims()
+  const perfil = (Object.keys(EMAIL_CONTA) as (keyof typeof EMAIL_CONTA)[])
+    .find((p) => EMAIL_CONTA[p] === data?.claims?.email)
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/95 px-3 py-1 backdrop-blur print:hidden">
         <span className="font-semibold">
           S. Pedro
-          {conta && <span className="ml-2 text-sm font-normal text-muted-foreground">· {NOME_PERFIL[conta.perfil as keyof typeof NOME_PERFIL]}</span>}
+          {perfil && <span className="ml-2 text-sm font-normal text-muted-foreground">· {NOME_PERFIL[perfil]}</span>}
         </span>
         <div className="flex items-center">
           <BotaoTema />

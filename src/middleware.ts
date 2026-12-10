@@ -29,9 +29,11 @@ export async function middleware(pedido: NextRequest) {
       },
     },
   )
-  const { data } = await supabase.auth.getUser()
+  // getClaims verifica o token localmente (chaves ES256 do projeto): sem ida à rede,
+  // salvo quando a sessão precisa de ser renovada.
+  const { data } = await supabase.auth.getClaims()
 
-  if (!data.user && caminho !== "/entrar") return redirecionar(pedido, "/entrar")
+  if (!data?.claims && caminho !== "/entrar") return redirecionar(pedido, "/entrar")
   return resposta
 }
 
